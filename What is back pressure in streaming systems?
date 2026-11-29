@@ -1,0 +1,26 @@
+Imagine trying to pour a firehose into a kitchen funnel—if nobody turns down the valve at the hydrant, the funnel overflows and floods the entire room.
+Backpressure in a streaming system is the automated feedback mechanism that tells the upstream producer to slow down the exact moment a downstream consumer 
+can no longer keep up.
+
+Technical Breakdown :- 
+In any distributed streaming pipeline (like Apache Flink, Spark Structured Streaming, or Kafka Streams), 
+data flows through a chain of operators: Source -> Transform -> Sink. If a downstream sink—like an Elasticsearch cluster or Postgres database—suddenly
+slows down, records start piling up in the upstream operator's network buffers.
+Without backpressure, those in-memory buffers grow unbounded until the JVM throws an Out-Of-Memory (OOM) crash and takes down the entire cluster.
+With credit-based backpressure (as in Apache Flink), each downstream task advertises how many free buffer slots ('credits') it currently has.
+Once those buffers fill up, the downstream operator stops granting credits, forcing the upstream operator to pause sending data. 
+This slowdown propagates backward all the way to the Source—like Kafka—which simply pauses polling new records while the durable Kafka 
+log safely absorbs the traffic spike on disk.
+
+Buisness Context :- 
+Backpressure is the difference between graceful degradation and a total production outage. 
+During a sudden flash sale or a slow downstream database migration, backpressure lets your pipeline temporarily accept higher latency instead of crashing,
+dropping customer orders, or requiring a 3 AM manual restart. Once the spike subsides, the pipeline automatically drains 
+the backlog and catches up to real time.
+
+Design Decision :- 
+Some engineers see a 'High Backpressure' alert on a Flink Source or Map operator and immediately scale up that operator—completely
+wasting money because backpressure is a symptom, not the root cause. The true bottleneck is almost always the first downstream operator that shows 
+low backpressure and high busy time (typically a slow external API call, an unindexed DB sink, or a skewed key). As a data engineer, I trace backpressure 
+downstream-to-upstream to find the true culprit, replace blocking synchronous sink calls with Async I/O and micro-batched writes, and enable Unaligned 
+Checkpoints in Flink so checkpoint barriers don't get stuck behind backpressured buffers and time out.
