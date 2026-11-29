@@ -1,0 +1,25 @@
+You cannot run a SUM() or COUNT() on an infinite river of data because it never ends.
+Windowing is the mechanism of dropping buckets into that unbounded stream to slice it into finite, 
+bounded chunks of time so stream processors like Apache Flink or Spark Structured Streaming can actually compute aggregations.
+
+Technical Breakdown :-
+Tumbling Windows (Fixed, Non-Overlapping): Contiguous, fixed-size buckets—like 12:00–12:05, 12:05–12:10. Every single event falls into exactly one window,
+making them lightweight and easy to reason about.
+
+Sliding / Hopping Windows (Fixed, Overlapping): Defined by two parameters: a window size (e.g., 10 minutes) and a slide interval (e.g., 2 minutes). 
+Because the windows overlap, a single event can belong to multiple windows simultaneously—ideal for smooth moving averages.
+
+Session Windows (Dynamic, Activity-Based): No fixed duration at all. Instead, they are defined by an inactivity gap (e.g., 15 minutes of silence).
+A window opens when a user starts clicking, stretches dynamically as long as activity continues, and closes only after 15 minutes pass with no new events.
+
+Buisness Context :- 
+Each window type directly maps to a core business use case: Tumbling powers clean, periodic 5-minute revenue or order-volume dashboards; 
+Sliding powers real-time fraud and anomaly alerts (e.g., 'alert if a card has more than 5 failed transactions in the last 10 minutes, evaluated every minute');
+and Session powers product analytics—measuring true user engagement, cart abandonment, and funnel conversion.
+
+Design Decision :- 
+The classic mistake some engineers make is windowing by Processing Time (when the Kafka consumer received the event) instead of Event Time 
+(when the event actually occurred on the user's device). If a mobile user goes through a subway tunnel and their app flushes events 15 minutes late,
+Processing Time dumps them into the wrong window and silently corrupts historical metrics. As a data engineer, I always window by Event Time and pair it 
+with Watermarks—a moving threshold that tells the engine how long to wait for late data before closing a window and flushing its state from RAM—routing 
+any ultra-late stragglers to a Side Output (dead-letter topic) so they never cause Out-Of-Memory crashes.
