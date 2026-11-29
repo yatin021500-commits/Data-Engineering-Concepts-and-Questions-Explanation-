@@ -1,0 +1,30 @@
+Apache Spark is a batch engine that learned how to fake streaming by chopping data into tiny micro-batches.
+Apache Flink flips that entire philosophy upside down: it is a true, native, event-at-a-time stream processing engine that treats batch data simply 
+as a bounded special case of a stream.
+
+Technical Breakdown :- 
+Flink is engineered from the ground up for stateful, low-latency, high-throughput streaming across three core architectural pillars:
+
+True Event-at-a-Time Processing: Unlike micro-batch engines that buffer records for seconds before running a job, Flink pushes every single event continuously
+through a pipeline of long-running operators (TaskManagers), achieving millisecond-level latency at millions of events per second.
+
+Local Embedded State (RocksDB): Instead of making slow network calls to an external database for every event, Flink keeps massive
+terabyte-scale state (like running totals or user sessions) locally on each worker's disk/RAM using RocksDB—making stateful joins and aggregations instantaneous.
+
+Asynchronous Checkpointing (Chandy-Lamport): To guarantee Exactly-Once fault tolerance without stopping the pipeline,
+Flink periodically injects lightweight Checkpoint Barriers into the live event stream. As barriers pass through each operator, 
+they asynchronously snapshot local state to durable object storage (like S3). If a worker crashes, Flink rewinds to the last completed 
+checkpoint in seconds with zero data loss.
+
+Buisness Context :- 
+Flink powers the real-time nervous system of latency-critical businesses. 
+When a credit card is swiped, Flink evaluates 30-day velocity rules and blocks a fraudulent transaction in under 
+10 milliseconds—before the payment clears. It also drives real-time surge pricing, live rider-driver matching, and instant
+ad-bidding where waiting even 5 seconds for a micro-batch means losing the customer or the bid.
+
+Design Decision :- 
+Some engineers often reach for Flink on every streaming project just because it's faster than Spark, completely underestimating its operational complexity. 
+If your business SLA is 2 to 5 minutes, Spark Structured Streaming is far simpler to run and shares your existing batch codebase. 
+As a data engineer, I reserve Flink for genuine sub-second latency, complex stateful patterns (CEP), or heavy out-of-order stream-to-stream joins.
+In production, I always enforce a State TTL (Time-To-Live) so RocksDB state doesn't grow infinitely until TaskManagers OOM, and I use Savepoints for 
+controlled zero-downtime code upgrades and cluster rescaling.
