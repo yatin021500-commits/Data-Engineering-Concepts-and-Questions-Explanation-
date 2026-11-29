@@ -1,0 +1,29 @@
+Think of a chess game. The move-by-move transcript—1. e4, 2. Nf3—is a Stream; the current layout of the pieces on the board is a Table.
+Stream-Table Duality is the foundational insight of modern data engineering that a stream and a table are not two different things—they are simply
+two different projections of the exact same data.
+
+Technical Breakdown :- 
+Popularized by Apache Kafka and Apache Flink, Stream-Table Duality states that you can losslessly convert between a stream and a table in both directions:
+Stream -> Table (Materialization): A Stream is an unbounded, immutable sequence of change events (Alice: +$100, Alice: -$30). 
+If you replay and aggregate those events from the beginning, you materialize a Table—a mutable snapshot of the latest state per key
+(Alice: $70).
+
+Table -> Stream (Changelog / CDC): Conversely, if you capture every INSERT, UPDATE, and DELETE occurring on a database Table 
+(using Change Data Capture like Debezium), that sequence of mutations is a Stream.
+In Kafka Streams, this is modeled directly as a KStream (where every record is an independent INSERT) versus a
+KTable (where every record is an UPSERT by key, backed by a local state store and a Log-Compacted Topic).
+
+Buisness Context :- 
+This duality is what bridges the historic divide between operational databases and real-time analytics. 
+Instead of hammering your production PostgreSQL database with 50,000 lookup queries per second to enrich a live clickstream,
+you stream the database's users table into Kafka as a KTable and perform a lightning-fast, local Stream-Table Join directly in 
+memory—delivering real-time personalization and fraud scoring with sub-millisecond latency.
+
+Design Decision :- 
+Some engineers often join a KStream with a KTable and assume the results are historically accurate. 
+In reality, a standard KTable only holds the latest value—so if an order event arrives 5 minutes late after a customer already updated their shipping tier, 
+a naive join enriches the old order with the future tier, silently corrupting financial and audit reports. As a data engineer, I use Versioned State
+Stores (temporal joins) whenever point-in-time accuracy matters, I enforce Log Compaction (cleanup.policy=compact) on changelog
+topics so state rebuilds don't grow infinitely, and I configure Standby Replicas for RocksDB state stores so a pod crash doesn't trigger a
+20-minute state-recovery outage.
+
