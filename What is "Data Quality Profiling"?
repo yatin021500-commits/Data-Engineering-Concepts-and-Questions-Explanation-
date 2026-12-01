@@ -1,0 +1,27 @@
+Data Quality Testing is like checking whether a patient has a fever; Data Quality Profiling is running a full-body blood panel before you even know 
+what to test for. It is the automated process of scanning a dataset to uncover its true statistical fingerprint—null rates, distributions, patterns, 
+and hidden anomalies—so you never build pipelines on blind assumptions.
+
+Technical Breakdown :- 
+Profiling sits at the very start of both data discovery and ongoing observability. Tools like Great Expectations, Soda, dbt-profiler, 
+or Databricks Lakehouse Monitoring scan a table and compute three layers of metadata:
+
+Structure & Completeness: Exact row counts, column data types, Null %, empty strings, and placeholder values (like 'N/A' or -999).
+
+Cardinality & Uniqueness: Distinct value counts and uniqueness ratios—immediately revealing whether a column is a true primary key (100% unique),
+a low-cardinality enum (status), or unexpectedly duplicated.
+
+Distributions & Patterns: Numeric statistics (min, max, mean, median, percentiles, standard deviation) and string regex patterns 
+(e.g., verifying email or ISO-8601 date formats). Comparing today's profile against a historical baseline instantly exposes silent data drift.
+
+Buisness Context :- 
+Most catastrophic data incidents aren't pipeline crashes—they are silent corruptions where a job succeeds with a green checkmark,
+but 40% of revenue values turned NULL or an upstream team changed currency from USD to usd. Profiling catches these anomalies at the Bronze/Silver
+boundary before they poison executive dashboards, break ML feature distributions, or trigger bad automated pricing decisions.
+
+Design Decision :- 
+Some engineers either run a one-time df.describe() in a notebook during initial exploration and never profile again,
+or they try to run full-table profiling scans on 50-terabyte tables every hour—blowing up the Snowflake or BigQuery bill. 
+As a data engineer, I operationalize Incremental Profiling: I profile only the newly arrived daily partition or micro-batch, 
+use approximate sketches (like HyperLogLog for distinct counts and t-digest for percentiles) to keep compute cheap, and feed those
+statistical baselines directly into automated anomaly-detection monitors and Data Contracts so tests write and evolve themselves as the data grows.
