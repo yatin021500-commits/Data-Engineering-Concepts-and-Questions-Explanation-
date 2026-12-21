@@ -1,0 +1,33 @@
+Data quality tests check whether today's data is clean; Unit Testing checks whether your transformation code is actually correct 
+before it ever touches production data. It is the difference between tasting the soup after you serve it to 10,000 guests versus 
+verifying the recipe on a single spoonful in the test kitchen.
+
+Technical Breakdown :-
+To unit test a data transformation effectively—whether in PySpark, Python, or SQL/dbt—you isolate the logic from the
+I/O (S3, Kafka, Snowflake) and follow the Arrange-Act-Assert pattern with tiny, deterministic mock datasets:
+
+Decouple Logic into Pure Functions: Never bury business logic inside a monolithic script that reads directly from S3 and writes to Snowflake.
+Extract the transformation into a pure function (def clean_orders(df): -> df) that takes a DataFrame in and returns a DataFrame out.
+
+Mock Inputs & Expected Outputs:
+
+PySpark / Python: Use pytest with a shared local SparkSession fixture. Construct small in-memory DataFrames (3–5 rows) covering happy paths
+and edge cases (NULLs, duplicates, zero/negative values, timezone boundaries), run your function, and assert exact schema and row equality using 
+a library like chispa (assert_df_equality).
+
+SQL / dbt: Use native dbt Unit Tests (introduced in dbt 1.8+), where you define static YAML mock rows for upstream ref() models and assert the exact 
+expected output rows—allowing dbt to compile and validate complex CASE statements, window functions, and joins without scanning real warehouse tables.
+
+Automate in CI/CD: Run the entire unit test suite on every Pull Request in seconds, blocking merges if any edge case regresses.
+
+Buisness Context :- 
+Unit testing catches subtle logic bugs—like an off-by-one window function, a fan-out join that silently doubles revenue, or a timezone bug 
+that shifts midnight orders into the wrong fiscal quarter—before they ever corrupt a Gold table. It eliminates expensive multi-terabyte backfills
+and gives engineering teams the confidence to refactor legacy pipelines rapidly without breaking executive dashboards.
+
+Design Decision :- 
+Some engineers either skip unit tests because 'spinning up Spark is too slow,' or they test against a live staging
+database—creating flaky, slow tests that break whenever staging data changes. As a senior engineer, I keep PySpark unit tests blazingly fast 
+by using a session-scoped local SparkSession with spark.sql.shuffle.partitions=1 and disabling the Spark UI, so 50 tests run in under 10 seconds in CI.
+More importantly, I never rely on unit tests alone: I treat them as the base of the Testing Pyramid—fast Unit Tests for transformation logic on mock data,
+Integration Tests for end-to-end I/O and permissions, and Data Quality/Observability checks in production for real-world data drift.
