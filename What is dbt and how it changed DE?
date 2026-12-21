@@ -1,0 +1,32 @@
+Before dbt, SQL transformations were the Wild West—fragile stored procedures, thousand-line scripts with zero version control,
+and black-box GUI tools that broke silently. dbt (data build tool) became the industry standard because it brings software engineering 
+rigor—Git, modularity, automated testing, and CI/CD—directly to SQL inside your cloud data warehouse.
+
+Technical Breakdown :- 
+dbt strictly owns the 'T' (Transform) in modern ELT. Crucially, dbt does not extract or load data, and 
+it has no compute engine of its own; it simply compiles modular .sql files (supercharged with Jinja templating) 
+into native SQL and pushes execution down to your warehouse (Snowflake, BigQuery, Databricks, or Redshift).
+Its core engine rests on three primitives:
+
+Automatic DAG Lineage (ref()): Instead of hardcoding table names, you write FROM {{ ref('stg_orders') }}. dbt automatically parses
+these references to build a DAG (Directed Acyclic Graph) and runs models in the exact dependency order.
+
+Materializations: With a single config line, you control how dbt persists a model—as a view, a table, 
+an ephemeral CTE, or an incremental table that only processes new rows.
+
+Declarative Testing & Documentation: You define data quality tests (unique, not_null, relationships, accepted_values) right 
+alongside your models in YAML, and dbt auto-generates an interactive lineage and documentation site.
+
+Buisness Context :- 
+dbt exploded in popularity because it democratized data engineering and birthed the Analytics Engineer role.
+Instead of forcing every business logic change through a bottlenecked team of Spark or Java engineers, anyone 
+who knows SQL can now ship tested, version-controlled, production-grade pipelines. Businesses get faster time-to-insight, 
+dramatically fewer broken executive dashboards, and clear auditability for every metric.
+
+Design Decision :-
+Junior engineers often turn a dbt project into a slow, expensive spaghetti monster—nesting 8 layers 
+of views that make BI dashboards time out, or running full-table rebuilds on billion-row tables every hour 
+instead of configuring incremental models with merge strategies. As a senior engineer, I enforce a strict layered 
+architecture (staging -> intermediate -> marts), configure Slim CI (dbt build --select state:modified+) so pull requests only 
+build and test changed models instead of the entire warehouse, and enforce Model Contracts on Gold marts so upstream column changes
+fail at CI time before they can ever break downstream consumers.
