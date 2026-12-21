@@ -1,0 +1,31 @@
+In software engineering, a backend team would never randomly rename a REST API field without breaking an API contract. 
+Yet in data engineering, upstream product teams rename database columns every week and silently shatter downstream pipelines.
+Data Contracts are formal,machine-readable agreements between data producers and consumers that bring API-level accountability to data.
+
+Technical Breakdown :-
+A Data Contract is a version-controlled specification—typically written in YAML (such as the Open Data Contract Standard), Protobuf/Avro, 
+or dbt Model Contracts—that defines the exact interface of a dataset across four pillars:
+
+Schema & Constraints: Explicit column names, data types, nullability, and accepted values.
+
+Semantics & Business Logic: Unambiguous definitions of what the data means (e.g., order_total is always in USD cents, net of discounts).
+
+SLAs & Quality Guarantees: Freshness (e.g., data arrives within 15 minutes), completeness thresholds, and expected row volumes.
+
+Ownership & Governance: Named owning team, PII classification tags, and retention policies.
+
+Crucially, Data Contracts shift data quality left: instead of discovering a broken column three days later in a Gold BI dashboard,
+automated checks enforce the contract directly inside the producer's CI/CD pipeline or at the ingestion gate (like Kafka Schema Registry).
+
+Buisness Context :- 
+Data Contracts eliminate the expensive 'throw it over the wall' friction between software engineering and data teams.
+Without them, data engineers spend up to 40% of their week firefighting silent upstream schema changes, while executives lose trust in 
+revenue dashboards and ML models silently degrade in production. Contracts turn fragile, reactive pipelines into reliable, self-healing data products.
+
+Design Decision :- 
+Junior engineers often try to slap rigid Data Contracts onto every single table in the company, which immediately turns data teams 
+into a bureaucratic bottleneck that product engineers resent and bypass. As a senior engineer, I recognize that Data Contracts are 70%
+organizational and 30% technical. I apply them selectively to high-fan-out, Tier-1 business domains (like payments, orders, and users), 
+decouple the contract from the application's internal database tables using dedicated domain events (Outbox pattern) so product engineers 
+can still refactor their internal DB freely, and bake versioning and deprecation windows into CI/CD so schemas can evolve safely without 
+breaking downstream consumers.
