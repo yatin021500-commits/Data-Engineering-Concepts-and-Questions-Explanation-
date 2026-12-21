@@ -1,0 +1,35 @@
+Monitoring is the check-engine light on your dashboard—it tells you something you already anticipated went wrong, 
+like a pipeline crashing. Data Observability is the full diagnostic telemetry system that catches the silent, unexpected 
+failures you never wrote a rule for, and immediately tells you why it broke and who is affected.
+
+Technical Breakdown :-
+The core distinction is known unknowns versus unknown unknowns:
+
+Monitoring (Reactive & Rule-Based): Tracks predefined thresholds on infrastructure and explicit tests—like 
+'Did the Airflow DAG fail?', 'Is CPU above 90%?', or 'Did order_id fail a not_null test?' It answers 'Is it broken?' for failure modes you already predicted.
+
+Data Observability (Proactive & End-to-End): Continuously profiles the health of your data across five core pillars 
+(popularized by tools like Monte Carlo, Elementary, and Soda):
+
+Freshness: Is the table updating on its normal schedule?
+
+Volume: Did row counts suddenly drop by 40% compared to the 30-day trend?
+
+Schema: Did an upstream column silently change type or disappear?
+
+Distribution: Did the null rate or mean value of revenue drift unexpectedly?
+
+Lineage: Which upstream job caused this, and which downstream dashboards or ML models are in the blast radius?
+
+Buisness Context :-
+Most costly data incidents are silent failures—the pipeline finishes with a green checkmark, so traditional monitoring 
+never fires, yet the CFO's Monday morning revenue dashboard is off by 30%. Data Observability slashes Mean Time to
+Detection (MTTD) and Mean Time to Resolution (MTTR) from days to minutes,
+protecting executive trust before stakeholders ever spot bad numbers
+
+Design Decision :- 
+Some engineers often confuse buying an observability tool with solving data quality—then turn on default ML anomaly detection 
+across 2,000 tables, flooding Slack with hundreds of noisy false positives until the entire team mutes the channel (Alert Fatigue). 
+As a data engineer, I treat Monitoring as the baseline for infrastructure and Tier-1 hard contracts, and layer Data Observability 
+strategically onto business-critical Gold marts and their direct upstream sources. I route alerts by Lineage ownership directly to 
+the responsible team—never a global dump channel—so every alert is actionable and tied to a real SLA.
