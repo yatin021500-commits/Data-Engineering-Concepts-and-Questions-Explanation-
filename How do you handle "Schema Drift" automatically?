@@ -1,0 +1,29 @@
+Schema drift is like an upstream supplier suddenly changing the size and labels on their shipping boxes without telling the warehouse. 
+If your ingestion pipeline is rigid, the whole conveyor belt jams at 3 AM. Handling schema drift automatically means building self-adapting ingestion
+layers that absorb harmless changes on the fly while safely quarantining breaking ones.
+
+Technical Breakdown :- 
+You handle schema drift automatically by applying different rules at each layer of your Medallion Architecture:
+
+Bronze Layer (Auto-Evolve & Rescue): Never lose raw data because of an upstream surprise. Using modern Lakehouse engines—like Delta Lake (mergeSchema), 
+Apache Iceberg, or Databricks Auto Loader (schemaEvolutionMode)—you automatically append newly added columns to the target table. If a column's data type 
+unexpectedly mutates (e.g., price arrives as "$19.99" instead of a float), the engine routes that specific field into a dedicated _rescued_data JSON column 
+instead of crashing the pipeline.
+
+Streaming Gate (Schema Registry): For Kafka pipelines, enforce BACKWARD compatibility so additive changes (new optional fields with defaults) evolve
+automatically, while destructive changes are rejected at the producer.
+
+Silver & Gold Layers (Controlled Promotion): In transformation tools like dbt, configure incremental models with on_schema_change='append_new_columns' 
+(or 'fail' for strict Gold marts) and pair them with automated Data Observability alerts whenever a schema hash changes.
+
+Buisness Context :- 
+In a fast-moving company, third-party SaaS APIs (like Stripe or Salesforce) and internal microservices push schema updates every week.
+Automated drift handling eliminates 3 AM pager alerts and prevents silent data loss during unexpected upstream releases—allowing product 
+teams to ship features rapidly without waiting on data engineering tickets.
+
+Design Decision :- 
+The biggest mistake some engineers make is blindly enabling mergeSchema = true across the entire pipeline—which
+quickly turns your warehouse into a polluted 'Schema Swamp' full of duplicate junk columns (user_id, userId, usr_id) and silently 
+breaks downstream ML models. As a data engineer, I enforce a Tiered Drift Policy: permissive at Bronze (capture every byte, auto-add columns,
+rescue type mismatches into _rescued_data), and strict at Silver/Gold (enforce Data Contracts so breaking changes never reach executive dashboards).
+Crucially, every automated drift event triggers a Slack/Jira alert so an engineer explicitly reviews and promotes new columns into Gold.
